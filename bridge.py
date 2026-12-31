@@ -15,7 +15,7 @@ import threading
 import time
 from pathlib import Path
 
-VERSION = "0.3.0"
+VERSION = "0.3.1"
 PROTOCOLS = ["2025-06-18", "2025-03-26", "2024-11-05"]  # newest first
 TIMEOUT = 600
 MAX_PROMPT = 24000  # Windows command lines stop at about 32k characters
