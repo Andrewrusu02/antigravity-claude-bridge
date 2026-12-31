@@ -1,24 +1,60 @@
-<p align="center"><img src="assets/icon.png" width="128" alt=""></p>
+<p align="center"><img src="assets/cover.png" alt="antigravity-claude-bridge: Claude asks, Antigravity does. One local MCP server for images, research and file edits."></p>
 
-# antigravity-claude-bridge
+<h1 align="center"><img src="assets/icon.png" width="36" alt="" align="top"> antigravity-claude-bridge</h1>
 
-Let Claude hand work to Google Antigravity agents on your own computer: images, research, drafts, file edits.
+<p align="center">Let Claude hand work to Google Antigravity agents on your own computer: images, research, drafts, file edits.</p>
 
-The repository has two parts:
+<p align="center">
+  <a href="https://github.com/Andrewrusu02/antigravity-claude-bridge/actions/workflows/tests.yml"><img src="https://github.com/Andrewrusu02/antigravity-claude-bridge/actions/workflows/tests.yml/badge.svg?branch=main" alt="Test status"></a>
+  <img src="https://img.shields.io/badge/python-3.10%2B-17223B" alt="Python 3.10 or later">
+  <img src="https://img.shields.io/badge/dependencies-none-4FC3B5" alt="No dependencies">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-F08A5D" alt="MIT license"></a>
+</p>
 
-- **`bridge.py`**: a local MCP server. One file, no dependencies, Python 3.10 or later. It runs the official `agy` command in headless mode.
-- **`skills/antigravity-agents`**: a skill that tells Claude when to use it, and how.
+- **Uses the plan you already have.** It runs the official `agy` command with your own sign-in. No API key.
+- **Read-only by default.** Agents can edit files only when Claude asks for it, in a project folder you name.
+- **Small enough to read.** One Python file, no dependencies.
 
-> **Status: early.** On Windows, `--check` passes with the real `agy`: model list, read-only run and file edit. `generate_image` has only been tested with a stand-in for `agy`, and macOS and Linux have not been tried with the real one. Please report what you find.
 > Unofficial project, not affiliated with Anthropic or Google.
+
+## Example
+
+> **You:** Make me a photo of a lemon on a pale blue table, soft morning light.
+
+Claude calls `generate_image`, Antigravity makes the picture, and the file lands in your folder:
+
+<p align="center"><img src="assets/example-lemon.jpg" width="640" alt="AI-generated photo of a lemon on a pale blue table"></p>
+
+This image came from a real run through the bridge, which took 37 seconds. It is only resized here.
+
+Other things to ask:
+
+- "Ask Antigravity for a second opinion on this plan."
+- "Have Antigravity's research subagent compare these three libraries."
+- "Let Antigravity draft the docs in this folder, then check its work."
 
 ## Install
 
-1. Install the [Antigravity CLI](https://antigravity.google/docs/cli/headless) and sign in once by running `agy`.
-2. Clone this repository.
-3. Connect the bridge.
+First install the [Antigravity CLI](https://antigravity.google/docs/cli/headless) and sign in once by running `agy`. You also need Python 3.10 or later.
 
-   **Claude desktop app:** add this to `claude_desktop_config.json`, then restart the app. On Windows, write the path with double backslashes.
+### Claude Code
+
+Run these inside Claude Code. They install the server and the skill together:
+
+```
+/plugin marketplace add Andrewrusu02/antigravity-claude-bridge
+```
+
+```
+/plugin install antigravity-bridge@antigravity-claude-bridge
+```
+
+If your system has `python3` but no `python`, set the environment variable `ANTIGRAVITY_BRIDGE_PYTHON=python3` before you start Claude Code.
+
+### Claude desktop app
+
+1. Clone this repository.
+2. Add this to `claude_desktop_config.json`, then restart the app. On Windows, write the path with double backslashes.
 
    ```json
    {
@@ -31,17 +67,17 @@ The repository has two parts:
    }
    ```
 
-   **Claude Code:**
+3. Add the `skills/antigravity-agents` folder to your Claude skills. It tells Claude when to use the bridge, and how.
 
-   ```sh
-   claude mcp add antigravity-bridge -- python /absolute/path/to/antigravity-claude-bridge/bridge.py
-   ```
+### Check that it works
 
-4. Add the `skills/antigravity-agents` folder to your Claude skills.
+From a clone of this repository:
 
-If `agy` is not on your PATH, set `AGY_PATH` to its full path.
+```sh
+python bridge.py --check
+```
 
-To check the connection, run `python bridge.py --check`. It makes two short agent runs on your plan quota and no images.
+It makes two short agent runs on your plan quota and no images. If `agy` is not on your PATH, set `AGY_PATH` to its full path.
 
 ## Tools
 
@@ -52,9 +88,15 @@ To check the connection, run `python bridge.py --check`. It makes two short agen
 | `list_antigravity_agents` | Lists your custom agents. Name built-in subagents, such as `research`, in the prompt |
 | `list_antigravity_models` | Lists your models |
 
-## Quota and cost
+## How it works
 
-The bridge removes Gemini and Google Cloud API variables from the `agy` process, so that it uses your plan sign-in. It cannot see or change your credit setting. To stay within the plan, run `/settings` in `agy` and turn **Use AI Credits** off.
+```mermaid
+flowchart LR
+    C[Claude] -->|MCP over stdio| B[bridge.py]
+    B -->|headless run| A[agy, your sign-in]
+    A -->|reply and images| B
+    B --> C
+```
 
 ## Safety
 
@@ -64,18 +106,31 @@ The bridge removes Gemini and Google Cloud API variables from the `agy` process,
 - It does not read, store or forward your sign-in.
 - Your prompts, and the files an agent reads, go to Google.
 
-## Terms
+## Quota and cost
 
-As of December 2026, the [Antigravity terms](https://antigravity.google/terms) allow calling the unmodified CLI as a tool or subagent from another harness. They forbid using its credentials elsewhere, using it as a raw model proxy, and sharing one plan between people. Older forum replies say otherwise, and terms change, so check them yourself.
+The bridge removes Gemini and Google Cloud API variables from the `agy` process, so that it uses your plan sign-in. It cannot see or change your credit setting. To stay within the plan, run `/settings` in `agy` and turn **Use AI Credits** off.
 
-## Test
+## What has been tested
+
+| | Windows | macOS | Linux |
+| --- | --- | --- | --- |
+| Automated tests, no real `agy` | Core tests | All | All |
+| Real `agy`: models, read-only run, file edit, image | Yes, with 1.6.7 | Not yet | Not yet |
+
+The real image run was made with version 0.1.0. Version 0.2.0 repeated the other checks, and its image run stopped at the plan quota, which it reported correctly.
+
+If you try it on macOS or Linux, please [open an issue](https://github.com/Andrewrusu02/antigravity-claude-bridge/issues) and say how it went.
+
+To run the tests, which use no quota:
 
 ```sh
 python -m unittest discover -s tests
 ```
 
-The tests run on macOS and Linux and use no quota.
+## Terms
+
+As of December 2026, the [Antigravity terms](https://antigravity.google/terms) allow calling the unmodified CLI as a tool or subagent from another harness. They forbid using its credentials elsewhere, using it as a raw model proxy, and sharing one plan between people. Older forum replies say otherwise, and terms change, so check them yourself.
 
 ## License
 
-MIT
+[MIT](LICENSE)

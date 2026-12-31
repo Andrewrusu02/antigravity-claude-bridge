@@ -15,8 +15,8 @@ import threading
 import time
 from pathlib import Path
 
-VERSION = "0.1.0"
-PROTOCOL = "2025-06-18"
+VERSION = "0.2.0"
+PROTOCOLS = ["2025-06-18", "2025-03-26", "2024-11-05"]  # newest first
 TIMEOUT = 600
 MAX_PROMPT = 24000  # Windows command lines stop at about 32k characters
 RATIOS = ["1:1", "2:3", "3:2", "3:4", "4:3", "9:16", "16:9"]
@@ -50,13 +50,18 @@ def child_env():
 
 
 def execute(args, cwd=None, timeout=TIMEOUT):
-    try:
-        done = subprocess.run([find_agy(), *args], cwd=cwd, env=child_env(), timeout=timeout,
-                              stdin=subprocess.DEVNULL, capture_output=True,
-                              text=True, encoding="utf-8", errors="replace")
-    except subprocess.TimeoutExpired:
-        raise BridgeError(f"Stopped after {timeout} seconds. Check the workspace for new files before retrying.")
-    return done.returncode, done.stdout.strip(), done.stderr.strip()
+    # Files, not pipes: a helper process that agy leaves behind would keep a pipe open past the timeout.
+    with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
+        try:
+            done = subprocess.run([find_agy(), *args], cwd=cwd, env=child_env(), timeout=timeout,
+                                  stdin=subprocess.DEVNULL, stdout=out, stderr=err)
+        except subprocess.TimeoutExpired:
+            raise BridgeError(f"Stopped after {timeout} seconds. Check the workspace for new files before retrying.")
+        texts = []
+        for stream in (out, err):
+            stream.seek(0)
+            texts.append(stream.read().decode("utf-8", "replace").replace("\r\n", "\n").strip())
+    return done.returncode, texts[0], texts[1]
 
 
 def check_workspace(workspace, required):
@@ -64,6 +69,8 @@ def check_workspace(workspace, required):
         if required:
             raise BridgeError("workspace is required: give the absolute path of an existing folder.")
         return None
+    if not isinstance(workspace, str):
+        raise BridgeError("workspace must be a string.")
     path = Path(workspace)
     if not path.is_absolute() or not path.is_dir():
         raise BridgeError(f"Not an existing absolute folder: {workspace}")
@@ -109,8 +116,10 @@ def run_agent(prompt, workspace="", allow_write=False, model="", agent=""):
         raise BridgeError("prompt is empty.")
     if len(prompt) > MAX_PROMPT:
         raise BridgeError(f"prompt is longer than {MAX_PROMPT} characters: put the material in a file instead.")
+    if not isinstance(allow_write, bool):
+        raise BridgeError("allow_write must be true or false.")
     for label, value in (("model", model), ("agent", agent)):
-        if value and not re.fullmatch(r"[A-Za-z0-9][\w.:/-]*", value):
+        if not isinstance(value, str) or value and not re.fullmatch(r"[A-Za-z0-9][\w.:/-]*", value):
             raise BridgeError(f"Invalid {label} name.")
     folder = check_workspace(workspace, allow_write)
     args = ["-p", prompt, "--output-format", "json", "--sandbox",
@@ -138,9 +147,11 @@ def run_agent(prompt, workspace="", allow_write=False, model="", agent=""):
         parts.append("STDERR: " + err[-1500:])
     if saved:
         parts.append("Images saved in the workspace:\n" + "\n".join(map(str, saved)))
-    else:
-        parts.append(explain("\n".join([reply, error, err])))
     failed = code != 0 or data.get("status") in ("ERROR", "CANCELED", "INTERRUPTED", "INVALID")
+    if not saved:
+        # agy can report a quota error as a successful reply. Long replies are real answers that may mention one.
+        in_reply = reply if failed or allow_write or len(reply) < 400 else ""
+        parts.append(explain("\n".join([in_reply, error, err])))
     return "\n\n".join(p for p in parts if p) or "agy returned no text.", failed
 
 
@@ -217,14 +228,19 @@ def handle(message):
     method, request_id, params = message.get("method"), message.get("id"), message.get("params") or {}
     if request_id is None:
         return
+    if not isinstance(params, dict):
+        send({"id": request_id, "error": {"code": -32602, "message": "params must be an object"}})
+        return
+    name = params.get("name")
     if method == "initialize":
-        send({"id": request_id, "result": {"protocolVersion": PROTOCOL, "capabilities": {"tools": {}},
+        asked = params.get("protocolVersion")
+        send({"id": request_id, "result": {"protocolVersion": asked if asked in PROTOCOLS else PROTOCOLS[0], "capabilities": {"tools": {}},
               "serverInfo": {"name": "antigravity-bridge", "version": VERSION}}})
     elif method == "ping":
         send({"id": request_id, "result": {}})
     elif method == "tools/list":
         send({"id": request_id, "result": {"tools": TOOLS}})
-    elif method == "tools/call" and params.get("name") in CALLS:
+    elif method == "tools/call" and isinstance(name, str) and name in CALLS:
         threading.Thread(target=call_tool, args=(request_id, params)).start()
     elif method == "tools/call":
         send({"id": request_id, "error": {"code": -32602, "message": "Unknown tool"}})
@@ -273,6 +289,8 @@ def main():
             continue
         if isinstance(message, dict):
             handle(message)
+        else:
+            send({"id": None, "error": {"code": -32600, "message": "Invalid request"}})
 
 
 if __name__ == "__main__":

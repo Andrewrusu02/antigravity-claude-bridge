@@ -1,0 +1,16 @@
+{
+  "name": "antigravity-bridge",
+  "version": "0.2.0",
+  "description": "Let Claude hand work to Google Antigravity agents: images, research, drafts, file edits. Unofficial.",
+  "author": { "name": "Andrewrusu02", "url": "https://github.com/Andrewrusu02" },
+  "homepage": "https://github.com/Andrewrusu02/antigravity-claude-bridge",
+  "repository": "https://github.com/Andrewrusu02/antigravity-claude-bridge",
+  "license": "MIT",
+  "keywords": ["mcp", "antigravity", "gemini", "images", "agents"],
+  "mcpServers": {
+    "antigravity-bridge": {
+      "command": "${ANTIGRAVITY_BRIDGE_PYTHON:-python}",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/bridge.py"]
+    }
+  }
+}
