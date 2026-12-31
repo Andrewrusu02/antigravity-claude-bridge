@@ -1,8 +1,8 @@
-<p align="center"><img src="assets/cover.png" alt="antigravity-claude-bridge: Claude asks, Antigravity does. One local MCP server for images, research and file edits."></p>
+<p align="center"><img src="assets/cover.png" alt="antigravity-claude-bridge: Claude codes, Antigravity reviews. A second engineer for Claude: code review, second opinions and parallel work."></p>
 
 <h1 align="center"><img src="assets/icon.png" width="36" alt="" align="top"> antigravity-claude-bridge</h1>
 
-<p align="center">Let Claude hand work to Google Antigravity agents on your own computer: images, research, drafts, file edits.</p>
+<p align="center">Give Claude a second engineer. Google Antigravity reviews its code, checks its plans and helps with stubborn bugs, on your own computer.</p>
 
 <p align="center">
   <a href="https://github.com/Andrewrusu02/antigravity-claude-bridge/actions/workflows/tests.yml"><img src="https://github.com/Andrewrusu02/antigravity-claude-bridge/actions/workflows/tests.yml/badge.svg?branch=main" alt="Test status"></a>
@@ -11,54 +11,50 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-F08A5D" alt="MIT license"></a>
 </p>
 
-- **Uses the plan you already have.** It runs the official `agy` command with your own sign-in. No API key.
+- **A different model checks the work.** Gemini misses different things than Claude does.
+- **Claude decides when.** It calls Antigravity for risky or large changes, and skips typos and small edits.
+- **Findings are checked, not trusted.** Claude reproduces each one before it changes your code.
 - **Read-only by default.** Agents can edit files only when Claude asks for it, in a project folder you name.
-- **A second pair of eyes.** Claude can ask Antigravity to review its code or think through a hard problem, and decides when that is worth it.
-- **Images and videos with your Gemini app too.** Claude prepares the prompt and files the result. You paste, send and download.
+- **Uses the plan you already have.** It runs the official `agy` command with your own sign-in. No API key.
 - **Small enough to read.** The server is one Python file, no dependencies.
+
+It can also make [images and videos](#images-and-videos).
 
 > Unofficial project, not affiliated with Anthropic or Google.
 
-## Example
+## What it does while Claude codes
 
-> **You:** Make me a photo of a lemon on a pale blue table, soft morning light.
+| When | What Antigravity does |
+| --- | --- |
+| Before a design or migration that is hard to undo | **Plan check**: looks for the strongest reason it could fail |
+| After a change to sign-in, payments, permissions, deletion, personal data, database queries, concurrency or a release | **Review**, however few lines changed |
+| After a change of about 150 lines or more | **Review** |
+| When a bug survives two attempts | **Second opinion**: likely causes, and a quick check for each |
+| When a separate piece can be built at the same time | **Parallel work**, in its own copy of the project |
 
-Claude calls `generate_image`, Antigravity makes the picture, and the file lands in your folder:
+You can also ask for it:
 
-<p align="center"><img src="assets/example-lemon.jpg" width="640" alt="AI-generated photo of a lemon on a pale blue table"></p>
+- "Have Antigravity review this change."
+- "Ask Antigravity for a second opinion on this bug."
+- "Check this migration plan with Antigravity before you write it."
 
-This image came from a real run through the bridge, which took 37 seconds. It is only resized here.
+### A real example
 
-Other things to ask:
+This project is reviewed the same way. In version 0.4.0, Antigravity read a new helper script and reported that a file name with a curly quote could run a PowerShell command. Claude reproduced it, fixed it and added a test before the release. An earlier review found six real defects in `bridge.py`, all reproduced and fixed in version 0.3.0.
 
-- "Ask Antigravity for a second opinion on this plan."
-- "Have Antigravity's research subagent compare these three libraries."
-- "Let Antigravity draft the docs in this folder, then check its work."
+### Make it more reliable
 
-## Images and videos with the Gemini app
+Claude decides when to call, so it can miss a case. With the Claude Code plugin, a small reminder runs when Claude is about to finish. If the change is sensitive or large and was not reviewed, it asks Claude once to decide. Claude can still say no. The reminder reads the local session only and sends nothing. To turn it off, set the environment variable `ANTIGRAVITY_REVIEW=off`.
 
-The bridge uses your Antigravity quota. For videos, or when the image quota runs out, Claude can use the Gemini app instead:
+In our small tests, Claude called more often when the user's own instructions allowed it. You can add this to `~/.claude/CLAUDE.md`:
 
-1. Claude writes the prompt, copies it to your clipboard and opens Gemini in your browser.
-2. You paste it, send it and download the result.
-3. Claude finds the new file in Downloads, checks it and puts a copy in your project.
+```
+I want Antigravity to review and support your programming. You decide when to call it,
+following the antigravity-reviewer skill, without asking me first. You may let it read the
+project code it needs, which goes to Google. Never send secrets or personal data.
+```
 
-You sign in to Gemini once, in your own browser. Those three clicks stay yours on purpose: Google's terms do not allow automated access to the Gemini page. Videos depend on your Gemini plan.
-
-## Antigravity as reviewer and pair programmer
-
-The `antigravity-reviewer` skill lets Claude call Antigravity by itself while it codes:
-
-- **Plan check** before a change that is hard to undo
-- **Review** of a finished change that is risky or large
-- **Second opinion** when a bug survives two attempts
-- **Parallel work** on a separate piece, in its own copy of the project
-
-Claude stays in charge: it reproduces each finding before acting on it, and skips the call for small edits. The first review of this project found six real defects in `bridge.py`, all reproduced and fixed in version 0.3.0.
-
-With the Claude Code plugin, a small reminder also runs when Claude is about to finish. If the change is sensitive or large and was not reviewed, it asks Claude once to decide. Claude can still say no. The reminder reads the local session only and sends nothing. To turn it off, set the environment variable `ANTIGRAVITY_REVIEW=off`.
-
-The files Antigravity reads go to Google. To keep a project out, write `Do not send this project to Antigravity` in its `CLAUDE.md`.
+To keep a project out, write `Do not send this project to Antigravity` in its `CLAUDE.md`.
 
 ## Install
 
@@ -115,13 +111,35 @@ It makes two short agent runs on your plan quota and no images. If `agy` is not 
 | `list_antigravity_agents` | Lists your custom agents. Name built-in subagents, such as `research`, in the prompt |
 | `list_antigravity_models` | Lists your models |
 
+## Images and videos
+
+Ask for "a photo of a lemon on a pale blue table, soft morning light". Claude calls `generate_image`, Antigravity makes the picture, and the file lands in your folder:
+
+<p align="center"><img src="assets/example-lemon.jpg" width="420" alt="AI-generated photo of a lemon on a pale blue table"></p>
+
+This image came from a real run, which took 37 seconds. It is only resized here.
+
+The Gemini app is for videos, and for images if you ask for it, for example when the Antigravity quota runs out:
+
+1. Claude writes the prompt, copies it to your clipboard and opens Gemini in your browser.
+2. You paste it, send it and download the result.
+3. Claude finds the new file in Downloads, checks it and puts a copy in your project.
+
+You sign in to Gemini once, in your own browser. Those three clicks stay yours on purpose: Google's terms do not allow automated access to the Gemini page. Videos depend on your Gemini plan.
+
+### How many images can I make?
+
+Google does not publish a number. `agy usage` shows what is left for the Gemini and Claude/GPT models, but has no line for images. In our tests, image generation ran out while the Gemini models still had most of their quota, so images seem to have a separate, smaller limit. When it runs out, Claude tells you when it resets and asks what to do.
+
+To keep Antigravity from using your AI credits after the quota ends, leave AI credit overages off in its settings.
+
 ## How it works
 
 ```mermaid
 flowchart LR
     C[Claude] -->|MCP over stdio| B[bridge.py]
     B -->|headless run| A[agy, your sign-in]
-    A -->|reply and images| B
+    A -->|findings, replies, files| B
     B --> C
 ```
 
@@ -144,7 +162,7 @@ The bridge removes Gemini and Google Cloud API variables from the `agy` process,
 | Automated tests, no real `agy` | Core tests | All | All |
 | Real `agy`: models, read-only run, file edit, image | Yes, with 1.6.7 | Not yet | Not yet |
 
-The real image run was made with version 0.1.0. Later versions repeated the other checks, but not a complete image run.
+The last complete image run used version 0.3.0. The server code has not changed since, apart from its version number. A full run of the Gemini app helper with a requested image or video is still untested.
 
 If you try it on macOS or Linux, please send a [platform report](https://github.com/Andrewrusu02/antigravity-claude-bridge/issues/new?template=platform_report.yml).
 

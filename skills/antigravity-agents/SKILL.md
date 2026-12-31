@@ -9,8 +9,8 @@ Delegate work to Google Antigravity through the `antigravity-bridge` MCP server.
 
 ## Choose the tool
 
-- One image: `generate_image`.
-- A video, an image after the quota is used up, or whenever the user prefers their Gemini app quota: **Gemini app**, below.
+- One image: always `generate_image`. It needs nothing from the user: generate, check, save and show the result.
+- A video, or an image when the user asks for the Gemini app: **Gemini app**, below.
 - Research, a second opinion, a draft, file edits: `ask_antigravity_agent`.
 - A particular model or custom agent: call `list_antigravity_models` or `list_antigravity_agents` first, then pass the exact name.
 - A built-in subagent, such as `research`: name it in the prompt (`Use your research subagent to...`). The agent list leaves these out.
@@ -55,7 +55,7 @@ If Gemini refuses the content, explain that and do not retry with another tool. 
 
 ## Problems
 
-- `QUOTA_EXHAUSTED`: stop. Tell the user when it resets, and offer the Gemini app for the remaining images. Never switch to an API key or paid service.
+- `QUOTA_EXHAUSTED`: stop. Tell the user when it resets, hand over the remaining prompts, and ask whether to wait or use the Gemini app. Do not open Gemini on your own. Never switch to an API key or paid service.
 - `NO_CAPACITY`: the server is overloaded. Wait, then try once more.
 - Timeout or lost result: look for new files in the workspace before you retry.
 - `agy not found` or sign-in errors: ask the user to install the Antigravity CLI and sign in there. Never ask for a password.

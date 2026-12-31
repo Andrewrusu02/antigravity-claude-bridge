@@ -1,12 +1,12 @@
 {
   "name": "antigravity-claude-bridge",
-  "description": "Google Antigravity agents for Claude. Unofficial.",
+  "description": "Google Antigravity as reviewer and pair programmer for Claude. Unofficial.",
   "owner": { "name": "Andrewrusu02", "url": "https://github.com/Andrewrusu02" },
   "plugins": [
     {
       "name": "antigravity-bridge",
       "source": "./",
-      "description": "Let Claude hand work to Google Antigravity agents: images, research, drafts, file edits."
+      "description": "A second engineer for Claude: Google Antigravity reviews code, checks plans, gives second opinions and works in parallel. Also images."
     }
   ]
 }
