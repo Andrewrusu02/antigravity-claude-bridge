@@ -1,8 +1,8 @@
-<p align="center"><img src="assets/cover.png" alt="antigravity-claude-bridge: Claude codes, Antigravity reviews. A second engineer for Claude: code review, second opinions and parallel work."></p>
+<p align="center"><img src="assets/cover.png" alt="antigravity-claude-bridge: Claude codes, Antigravity reviews. A supervisor for Claude: security checks, code review and second opinions."></p>
 
 <h1 align="center"><img src="assets/icon.png" width="36" alt="" align="top"> antigravity-claude-bridge</h1>
 
-<p align="center">Give Claude a second engineer. Google Antigravity reviews its code, checks its plans and helps with stubborn bugs, on your own computer.</p>
+<p align="center">Give Claude a supervisor. Google Antigravity checks its code for security and quality before Claude calls it done, on your own computer.</p>
 
 <p align="center">
   <a href="https://github.com/Andrewrusu02/antigravity-claude-bridge/actions/workflows/tests.yml"><img src="https://github.com/Andrewrusu02/antigravity-claude-bridge/actions/workflows/tests.yml/badge.svg?branch=main" alt="Test status"></a>
@@ -12,7 +12,8 @@
 </p>
 
 - **A different model checks the work.** Gemini misses different things than Claude does.
-- **Claude decides when.** It calls Antigravity for risky or large changes, and skips typos and small edits.
+- **Security first.** Reviews look for missing permission checks, injection, unsafe file paths and exposed data, then for bugs. They also suggest up to three improvements.
+- **It runs by itself.** It calls Antigravity for risky or large changes, and skips typos and small edits.
 - **Findings are checked, not trusted.** Claude reproduces each one before it changes your code.
 - **Read-only by default.** Agents can edit files only when Claude asks for it, in a project folder you name.
 - **Uses the plan you already have.** It runs the official `agy` command with your own sign-in. No API key.
@@ -27,24 +28,46 @@ It can also make [images and videos](#images-and-videos).
 | When | What Antigravity does |
 | --- | --- |
 | Before a design or migration that is hard to undo | **Plan check**: looks for the strongest reason it could fail |
-| After a change to sign-in, payments, permissions, deletion, personal data, database queries, concurrency or a release | **Review**, however few lines changed |
-| After a change of about 150 lines or more | **Review** |
+| After a change to sign-in, permissions, secrets, user input, shell commands, file paths, uploads, payments, deletion, personal data, database queries, concurrency or a release | **Review**, however few lines changed |
+| After a change of about 50 lines or more | **Review** |
+| After a new or clearly changed screen, form or user flow | **Review**, with the UX and UI check |
 | When a bug survives two attempts | **Second opinion**: likely causes, and a quick check for each |
 | When a separate piece can be built at the same time | **Parallel work**, in its own copy of the project |
 
 You can also ask for it:
 
 - "Have Antigravity review this change."
+- "Ask Antigravity for a security check of the upload code."
 - "Ask Antigravity for a second opinion on this bug."
 - "Check this migration plan with Antigravity before you write it."
+
+### Extra checks
+
+Claude picks the lines that fit the change and adds them to the review.
+
+| Check | Looks at |
+| --- | --- |
+| [Security](skills/antigravity-reviewer/references/security.md) | Access, injection, secrets, uploads, sessions, packages |
+| [UX and UI](skills/antigravity-reviewer/references/ux-ui.md) | Loading and error states, accessibility, mobile, clarity |
+| [SEO](skills/antigravity-reviewer/references/seo.md) | Metadata, indexing, canonical links, redirects, structured data |
+| [API and data](skills/antigravity-reviewer/references/api-data.md) | Compatibility, migrations, transactions, repeated requests |
+| [Performance](skills/antigravity-reviewer/references/performance.md) | Repeated queries, timeouts, memory, retries, indexes |
+| [Tests](skills/antigravity-reviewer/references/tests.md) | Real results, failure cases, weakened checks, dead code |
+| [Release](skills/antigravity-reviewer/references/release.md) | Versions, packaging, CI, containers, deployment order |
+
+Antigravity reads code. For screens, Claude checks the real page when it can open it. If your project has a code map from [graphify](https://github.com/Graphify-Labs/graphify), Claude can use it to find what else a change affects.
 
 ### A real example
 
 This project is reviewed the same way. In version 0.4.0, Antigravity read a new helper script and reported that a file name with a curly quote could run a PowerShell command. Claude reproduced it, fixed it and added a test before the release. An earlier review found six real defects in `bridge.py`, all reproduced and fixed in version 0.3.0.
 
+### Its limits
+
+A review lowers the risk, but does not prove that code is secure. It uses your plan quota and often takes one to three minutes. Claude checks each finding, because reviewers also report things that are not real.
+
 ### Make it more reliable
 
-Claude decides when to call, so it can miss a case. With the Claude Code plugin, a small reminder runs when Claude is about to finish. If the change is sensitive or large and was not reviewed, it asks Claude once to decide. Claude can still say no. The reminder reads the local session only and sends nothing. To turn it off, set the environment variable `ANTIGRAVITY_REVIEW=off`.
+Claude makes the call, so it can miss a case. With the Claude Code plugin, a small reminder runs when Claude is about to finish. If the change is sensitive, large or adds a form, and was not reviewed, it asks Claude once to decide. Claude can still say no. The reminder reads the local session only and sends nothing. It sees changes made with the edit tools, not files written by terminal commands. To turn it off, set the environment variable `ANTIGRAVITY_REVIEW=off`.
 
 In our small tests, Claude called more often when the user's own instructions allowed it. You can add this to `~/.claude/CLAUDE.md`:
 
