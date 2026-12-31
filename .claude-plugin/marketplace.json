@@ -1,0 +1,12 @@
+{
+  "name": "antigravity-claude-bridge",
+  "description": "Google Antigravity agents for Claude. Unofficial.",
+  "owner": { "name": "Andrewrusu02", "url": "https://github.com/Andrewrusu02" },
+  "plugins": [
+    {
+      "name": "antigravity-bridge",
+      "source": "./",
+      "description": "Let Claude hand work to Google Antigravity agents: images, research, drafts, file edits."
+    }
+  ]
+}

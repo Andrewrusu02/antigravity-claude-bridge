@@ -34,6 +34,7 @@ else:
 ''' % sys.executable
 
 
+@unittest.skipIf(os.name == "nt", "the stand-in for agy is a POSIX script")
 class BridgeTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
