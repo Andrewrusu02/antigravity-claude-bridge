@@ -1,6 +1,6 @@
 {
   "name": "antigravity-bridge",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Let Claude hand work to Google Antigravity agents: images, research, drafts, file edits. Unofficial.",
   "author": { "name": "Andrewrusu02", "url": "https://github.com/Andrewrusu02" },
   "homepage": "https://github.com/Andrewrusu02/antigravity-claude-bridge",

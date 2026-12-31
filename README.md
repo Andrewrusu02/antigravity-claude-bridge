@@ -14,7 +14,8 @@
 - **Uses the plan you already have.** It runs the official `agy` command with your own sign-in. No API key.
 - **Read-only by default.** Agents can edit files only when Claude asks for it, in a project folder you name.
 - **A second pair of eyes.** Claude can ask Antigravity to review its code or think through a hard problem, and decides when that is worth it.
-- **Small enough to read.** One Python file, no dependencies.
+- **Images and videos with your Gemini app too.** Claude prepares the prompt and files the result. You paste, send and download.
+- **Small enough to read.** The server is one Python file, no dependencies.
 
 > Unofficial project, not affiliated with Anthropic or Google.
 
@@ -33,6 +34,16 @@ Other things to ask:
 - "Ask Antigravity for a second opinion on this plan."
 - "Have Antigravity's research subagent compare these three libraries."
 - "Let Antigravity draft the docs in this folder, then check its work."
+
+## Images and videos with the Gemini app
+
+The bridge uses your Antigravity quota. For videos, or when the image quota runs out, Claude can use the Gemini app instead:
+
+1. Claude writes the prompt, copies it to your clipboard and opens Gemini in your browser.
+2. You paste it, send it and download the result.
+3. Claude finds the new file in Downloads, checks it and puts a copy in your project.
+
+You sign in to Gemini once, in your own browser. Those three clicks stay yours on purpose: Google's terms do not allow automated access to the Gemini page. Videos depend on your Gemini plan.
 
 ## Antigravity as reviewer and pair programmer
 
