@@ -1,0 +1,42 @@
+name: Platform report
+description: Tell us whether it works on your system, especially macOS or Linux
+title: "Platform report: "
+labels: [help wanted]
+body:
+  - type: markdown
+    attributes:
+      value: Good news counts too. Remove personal folder names and email addresses before you paste anything.
+  - type: dropdown
+    id: system
+    attributes:
+      label: System
+      options: [macOS, Linux, Windows]
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: System version, bridge release, Python and Antigravity CLI
+      placeholder: macOS 26, bridge 0.3.0, Python 3.13, agy 1.6.7
+    validations:
+      required: true
+  - type: textarea
+    id: check
+    attributes:
+      label: Output of python bridge.py --check
+      description: It makes two short agent runs on your plan quota.
+      render: text
+    validations:
+      required: true
+  - type: dropdown
+    id: image
+    attributes:
+      label: Did generate_image save an image?
+      options: ["Yes", "No", Not tried]
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else

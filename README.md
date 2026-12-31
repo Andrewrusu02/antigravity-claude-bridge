@@ -135,7 +135,7 @@ The bridge removes Gemini and Google Cloud API variables from the `agy` process,
 
 The real image run was made with version 0.1.0. Later versions repeated the other checks, but not a complete image run.
 
-If you try it on macOS or Linux, please [open an issue](https://github.com/Andrewrusu02/antigravity-claude-bridge/issues) and say how it went.
+If you try it on macOS or Linux, please send a [platform report](https://github.com/Andrewrusu02/antigravity-claude-bridge/issues/new?template=platform_report.yml).
 
 To run the tests, which use no quota:
 
@@ -146,6 +146,10 @@ python -m unittest discover -s tests
 ## Terms
 
 As of December 2026, the [Antigravity terms](https://antigravity.google/terms) allow calling the unmodified CLI as a tool or subagent from another harness. They forbid using its credentials elsewhere, using it as a raw model proxy, and sharing one plan between people. Older forum replies say otherwise, and terms change, so check them yourself.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Report security problems privately, as described in [SECURITY.md](SECURITY.md).
 
 ## License
 
