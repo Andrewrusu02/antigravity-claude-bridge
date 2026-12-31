@@ -13,6 +13,7 @@
 
 - **Uses the plan you already have.** It runs the official `agy` command with your own sign-in. No API key.
 - **Read-only by default.** Agents can edit files only when Claude asks for it, in a project folder you name.
+- **A second pair of eyes.** Claude can ask Antigravity to review its code or think through a hard problem, and decides when that is worth it.
 - **Small enough to read.** One Python file, no dependencies.
 
 > Unofficial project, not affiliated with Anthropic or Google.
@@ -33,13 +34,28 @@ Other things to ask:
 - "Have Antigravity's research subagent compare these three libraries."
 - "Let Antigravity draft the docs in this folder, then check its work."
 
+## Antigravity as reviewer and pair programmer
+
+The `antigravity-reviewer` skill lets Claude call Antigravity by itself while it codes:
+
+- **Plan check** before a change that is hard to undo
+- **Review** of a finished change that is risky or large
+- **Second opinion** when a bug survives two attempts
+- **Parallel work** on a separate piece, in its own copy of the project
+
+Claude stays in charge: it reproduces each finding before acting on it, and skips the call for small edits. The first review of this project found six real defects in `bridge.py`, all reproduced and fixed in version 0.3.0.
+
+With the Claude Code plugin, a small reminder also runs when Claude is about to finish. If the change is sensitive or large and was not reviewed, it asks Claude once to decide. Claude can still say no. The reminder reads the local session only and sends nothing. To turn it off, set the environment variable `ANTIGRAVITY_REVIEW=off`.
+
+The files Antigravity reads go to Google. To keep a project out, write `Do not send this project to Antigravity` in its `CLAUDE.md`.
+
 ## Install
 
 First install the [Antigravity CLI](https://antigravity.google/docs/cli/headless) and sign in once by running `agy`. You also need Python 3.10 or later.
 
 ### Claude Code
 
-Run these inside Claude Code. They install the server and the skill together:
+Run these inside Claude Code. They install the server and the skills together:
 
 ```
 /plugin marketplace add Andrewrusu02/antigravity-claude-bridge
@@ -67,7 +83,7 @@ If your system has `python3` but no `python`, set the environment variable `ANTI
    }
    ```
 
-3. Add the `skills/antigravity-agents` folder to your Claude skills. It tells Claude when to use the bridge, and how.
+3. Add the folders in `skills` to your Claude skills. They tell Claude when to use the bridge, and how.
 
 ### Check that it works
 
@@ -117,7 +133,7 @@ The bridge removes Gemini and Google Cloud API variables from the `agy` process,
 | Automated tests, no real `agy` | Core tests | All | All |
 | Real `agy`: models, read-only run, file edit, image | Yes, with 1.6.7 | Not yet | Not yet |
 
-The real image run was made with version 0.1.0. Version 0.2.0 repeated the other checks, and its image run stopped at the plan quota, which it reported correctly.
+The real image run was made with version 0.1.0. Later versions repeated the other checks, but not a complete image run.
 
 If you try it on macOS or Linux, please [open an issue](https://github.com/Andrewrusu02/antigravity-claude-bridge/issues) and say how it went.
 

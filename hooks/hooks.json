@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${ANTIGRAVITY_BRIDGE_PYTHON:-python}\" \"${CLAUDE_PLUGIN_ROOT}/hooks/review_reminder.py\"",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
+  }
+}
