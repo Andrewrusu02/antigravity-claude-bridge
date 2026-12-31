@@ -1,6 +1,6 @@
 ---
 name: antigravity-agents
-description: Use whenever the user wants an image, photo, background or illustration generated, or asks to delegate work to Antigravity, Gemini, agy or Nano Banana agents (research, second opinion, drafts, code).
+description: Use whenever the user wants an image, photo, background or illustration generated, or asks to delegate work to Antigravity, Gemini, agy or Nano Banana agents (research, drafts, file edits). For code review or a second opinion while programming, use antigravity-reviewer.
 ---
 
 # Antigravity agents

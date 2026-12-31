@@ -15,7 +15,7 @@ import threading
 import time
 from pathlib import Path
 
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 PROTOCOLS = ["2025-06-18", "2025-03-26", "2024-11-05"]  # newest first
 TIMEOUT = 600
 MAX_PROMPT = 24000  # Windows command lines stop at about 32k characters
@@ -65,17 +65,18 @@ def execute(args, cwd=None, timeout=TIMEOUT):
 
 
 def check_workspace(workspace, required):
+    if not isinstance(workspace, str):
+        raise BridgeError("workspace must be a string.")
     if not workspace:
         if required:
             raise BridgeError("workspace is required: give the absolute path of an existing folder.")
         return None
-    if not isinstance(workspace, str):
-        raise BridgeError("workspace must be a string.")
     path = Path(workspace)
     if not path.is_absolute() or not path.is_dir():
         raise BridgeError(f"Not an existing absolute folder: {workspace}")
     path = path.resolve()
-    if required and (path == Path.home().resolve() or path.parent == path):
+    # samefile, not ==: on Windows the same folder can be written in several ways (long-path prefix, UNC share).
+    if required and (os.path.samefile(path, Path.home()) or path.parent == path):
         raise BridgeError("Use a project folder, not the home folder or a whole drive.")
     return path
 
@@ -97,12 +98,19 @@ def copy_images(reply, conversation, started, workspace):
     if not root.is_dir():
         return []
     root = root.resolve()
-    recent = [p.resolve() for p in root.rglob("*")
-              if p.suffix.lower() in IMAGE_EXT and p.is_file() and p.stat().st_mtime >= started - 2]
-    ours = [p for p in recent
-            if root in p.parents and (p.name in reply or (conversation and conversation in p.parts))]
+    ours = []
+    for p in root.rglob("*"):
+        if p.suffix.lower() not in IMAGE_EXT:
+            continue
+        try:
+            p, modified = p.resolve(), p.stat().st_mtime
+        except OSError:  # removed while we were looking
+            continue
+        if (modified >= started - 2 and p.is_file() and root in p.parents
+                and (p.name in reply or (conversation and conversation in p.parts))):
+            ours.append((modified, p))
     saved = []
-    for src in sorted(ours, key=lambda p: p.stat().st_mtime):
+    for _, src in sorted(ours):
         target, n = workspace / src.name, 2
         while target.exists():
             target, n = workspace / f"{src.stem}-{n}{src.suffix}", n + 1
@@ -111,9 +119,13 @@ def copy_images(reply, conversation, started, workspace):
     return saved
 
 
-def run_agent(prompt, workspace="", allow_write=False, model="", agent=""):
+def check_prompt(prompt):
     if not isinstance(prompt, str) or not prompt.strip():
-        raise BridgeError("prompt is empty.")
+        raise BridgeError("prompt must be text and cannot be empty.")
+
+
+def run_agent(prompt, workspace="", allow_write=False, model="", agent=""):
+    check_prompt(prompt)
     if len(prompt) > MAX_PROMPT:
         raise BridgeError(f"prompt is longer than {MAX_PROMPT} characters: put the material in a file instead.")
     if not isinstance(allow_write, bool):
@@ -131,15 +143,16 @@ def run_agent(prompt, workspace="", allow_write=False, model="", agent=""):
     with RUN_LOCK:
         started = time.time()
         code, out, err = execute(args, cwd=folder)
-    try:
-        data = json.loads(out)
-        if not isinstance(data, dict):
+        try:
+            data = json.loads(out)
+            if not isinstance(data, dict):
+                data = {"response": out}
+        except (ValueError, RecursionError):
             data = {"response": out}
-    except ValueError:
-        data = {"response": out}
-    reply = str(data.get("response") or "")
-    error = str(data.get("error") or "")
-    saved = copy_images(reply, str(data.get("conversation_id") or ""), started, folder) if allow_write else []
+        reply = str(data.get("response") or "")
+        error = str(data.get("error") or "")
+        # Still under the lock, so that the next run cannot add images meanwhile.
+        saved = copy_images(reply, str(data.get("conversation_id") or ""), started, folder) if allow_write else []
     parts = [reply]
     if error:
         parts.append("ERROR: " + error)
@@ -150,8 +163,9 @@ def run_agent(prompt, workspace="", allow_write=False, model="", agent=""):
     failed = code != 0 or data.get("status") in ("ERROR", "CANCELED", "INTERRUPTED", "INVALID")
     if not saved:
         # agy can report a quota error as a successful reply. Long replies are real answers that may mention one.
-        in_reply = reply if failed or allow_write or len(reply) < 400 else ""
-        parts.append(explain("\n".join([in_reply, error, err])))
+        in_reply = reply if failed or len(reply) < 400 else ""
+        in_err = err if failed or not reply else ""  # a retry that worked in the end is not a problem
+        parts.append(explain("\n".join([in_reply, error, in_err])))
     return "\n\n".join(p for p in parts if p) or "agy returned no text.", failed
 
 
@@ -160,6 +174,7 @@ def generate_image(prompt, workspace, name, aspect_ratio="1:1"):
         raise BridgeError("aspect_ratio must be one of: " + ", ".join(RATIOS))
     if not isinstance(name, str) or not re.fullmatch(r"[\w-]{1,60}", name):
         raise BridgeError("name: letters, digits, hyphens and underscores only, without an extension.")
+    check_prompt(prompt)
     text, failed = run_agent(
         "Generate exactly ONE image with your built-in image generation tool (plan quota, no API key, "
         f"no scripts, no alternatives). Aspect ratio {aspect_ratio}. Name the image {name}. "
@@ -167,7 +182,10 @@ def generate_image(prompt, workspace, name, aspect_ratio="1:1"):
         "other files, and do not copy the image with terminal commands: the bridge does it.\n\n"
         f"PROMPT: {prompt}\n\nReply only with: file path, tool used, any errors.",
         workspace, True)
-    return text, failed or "Images saved in the workspace:" not in text
+    if "Images saved in the workspace:" in text:
+        return text, failed
+    note = explain(text)
+    return (text if not note or note in text else f"{text}\n\n{note}"), True
 
 
 def listing(what):
@@ -214,7 +232,10 @@ def send(message):
 
 def call_tool(request_id, params):
     try:
-        text, failed = CALLS[params["name"]](**(params.get("arguments") or {}))
+        arguments = params.get("arguments")
+        if arguments is not None and not isinstance(arguments, dict):
+            raise BridgeError("arguments must be an object.")
+        text, failed = CALLS[params["name"]](**(arguments or {}))
     except BridgeError as exc:
         text, failed = str(exc), True
     except TypeError as exc:
@@ -225,9 +246,10 @@ def call_tool(request_id, params):
 
 
 def handle(message):
-    method, request_id, params = message.get("method"), message.get("id"), message.get("params") or {}
+    method, request_id, params = message.get("method"), message.get("id"), message.get("params")
     if request_id is None:
         return
+    params = {} if params is None else params
     if not isinstance(params, dict):
         send({"id": request_id, "error": {"code": -32602, "message": "params must be an object"}})
         return
@@ -275,16 +297,15 @@ def self_check():
 
 
 def main():
-    sys.stdin.reconfigure(encoding="utf-8")
     sys.stdout.reconfigure(encoding="utf-8")
     if sys.argv[1:] == ["--check"]:
         sys.exit(self_check())
-    for line in sys.stdin:
+    for line in sys.stdin.buffer:  # bytes: one badly encoded line must not end the loop
         if not line.strip():
             continue
         try:
-            message = json.loads(line)
-        except ValueError:
+            message = json.loads(line.decode("utf-8"))
+        except (ValueError, RecursionError):
             send({"id": None, "error": {"code": -32700, "message": "Parse error"}})
             continue
         if isinstance(message, dict):
